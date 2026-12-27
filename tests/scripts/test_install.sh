@@ -26,8 +26,8 @@ detect() { # detect UNAME OS_RELEASE_FILE
   AW_UNAME="$1" AW_OS_RELEASE="$2" AW_SOURCED=1 bash -c 'source "$1"; detect_platform' _ "$INSTALL"
 }
 
-assert_eq "0|ubuntu" "$(run_status detect Linux "$TMP/noble")" "ubuntu 24.04 -> ubuntu"
-assert_eq "0|ubuntu" "$(run_status detect Linux "$TMP/resolute")" "ubuntu 26.04 -> ubuntu"
+assert_eq "0|" "$(run_status detect Linux "$TMP/noble")" "ubuntu 24.04 accepted"
+assert_eq "0|" "$(run_status detect Linux "$TMP/resolute")" "ubuntu 26.04 accepted"
 r="$(run_status detect Darwin "$TMP/noble")"
 assert_eq "1" "${r%%|*}" "macOS (Darwin) rejected"
 r="$(run_status detect Linux "$TMP/jammy")"
@@ -37,6 +37,11 @@ r="$(run_status detect Linux "$TMP/debian")"
 assert_eq "1" "${r%%|*}" "debian rejected"
 r="$(run_status detect FreeBSD "$TMP/noble")"
 assert_eq "1" "${r%%|*}" "FreeBSD rejected"
+
+# The script runs before the repo is cloned, so it keeps its own copy of the list.
+want="$(sed -nE 's/^supported_ubuntu_versions: \[(.*)\]$/\1/p' "$ROOT/ansible/group_vars/all.yml" | tr -d '",')"
+have="$(AW_SOURCED=1 bash -c 'source "$1"; echo "${SUPPORTED_UBUNTU:-}"' _ "$INSTALL")"
+assert_eq "$want" "$have" "SUPPORTED_UBUNTU matches supported_ubuntu_versions in all.yml"
 
 # --- parse_args --------------------------------------------------------------
 r="$(run_status bash "$INSTALL" --bogus)"
