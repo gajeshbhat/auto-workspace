@@ -93,7 +93,7 @@ for p in brasero deluge libreoffice simple-scan vlc lxd multipass powershell pro
   bat calibre ocrmypdf qemu-user-binfmt smlnj tightvncserver pipx adb; do
   assert_contains "$data" "$p" "package data lists $p"
 done
-for gone in postman steam telegram microk8s juju maas charmcraft snapcraft transmission astral-uv yq balena; do
+for gone in postman steam telegram transmission astral-uv yq balena nemotron hello-world; do
   assert_eq "" "$(grep -rn "$gone" ansible/ || true)" "dropped: $gone"
 done
 
@@ -185,14 +185,15 @@ assert_eq "7.2.4" "$(ev virtualization_vbox_version "${vbox_vars[@]}" -e '{"virt
 
 # Snaps: spotify and proton-pass are published for amd64 only (snap store channel-map, 2026-09-28).
 snap_args=(-e @ansible/group_vars/ubuntu.yml -e @ansible/roles/packages/vars/main.yml)
-assert_eq '["chromium","firefox","lxd","multipass","powershell"]' \
+assert_eq '["chromium","firefox","lxd","multipass","powershell","charmcraft","snapcraft","juju","microk8s","maas","microceph","microcloud","microovn","workshop","canonical-livepatch"]' \
   "$(ev "packages_snaps | map(attribute='name') | list" "${snap_args[@]}" -e '{"dpkg_arch": "arm64"}')" "arm64 skips amd64-only snaps"
-assert_eq '["chromium","firefox","lxd","multipass","powershell","proton-pass","spotify"]' \
+assert_eq '["chromium","firefox","lxd","multipass","powershell","charmcraft","snapcraft","juju","microk8s","maas","microceph","microcloud","microovn","workshop","canonical-livepatch","proton-pass","spotify","data-science-stack","lxdmosaic"]' \
   "$(ev "packages_snaps | map(attribute='name') | list" "${snap_args[@]}" -e '{"dpkg_arch": "amd64"}')" "amd64 installs every snap"
 # smlnj has no arm64 build on 24.04 or 26.04.
 apt_args=(-e @ansible/group_vars/ubuntu.yml -e @ansible/roles/packages/vars/main.yml)
 assert_eq "false" "$(ev "'smlnj' in packages_apt" "${apt_args[@]}" -e '{"dpkg_arch": "arm64"}')" "arm64 skips amd64-only apt packages"
 assert_eq "true" "$(ev "'smlnj' in packages_apt and 'vlc' in packages_apt" "${apt_args[@]}" -e '{"dpkg_arch": "amd64"}')" "amd64 installs every apt package"
+assert_contains "$(cat ansible/roles/packages/tasks/main.yml)" 'channel: "{{ item.channel | default(omit) }}"' "snaps honour a pinned channel"
 assert_contains "$(cat ansible/roles/packages/tasks/main.yml)" 'loop: "{{ packages_snaps }}"' "snap install loops over the arch-filtered list"
 
 # Dotfiles: never clobber an existing machine's files or git identity.

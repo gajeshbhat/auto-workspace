@@ -153,6 +153,33 @@ snap_packages:
     architectures: [amd64]
   - name: spotify
     architectures: [amd64]
+  # Canonical tooling. `channel` pins the track this workstation runs; microk8s
+  # upgrades one minor at a time, so bump it a step at a time.
+  - name: charmcraft
+    classic: true
+  - name: snapcraft
+    classic: true
+  - name: juju
+    channel: 3/stable
+  - name: microk8s
+    classic: true
+    channel: 1.31/stable
+  - name: maas
+    channel: 3.5/stable
+  - name: microceph
+    channel: squid/stable
+  - name: microcloud
+    channel: 2/stable
+  - name: microovn
+    channel: 24.03/stable
+  - name: workshop
+    classic: true
+  - name: canonical-livepatch  # enabling it needs a Pro token: canonical-livepatch enable <token>
+  - name: data-science-stack
+    channel: 1/stable
+    architectures: [amd64]
+  - name: lxdmosaic
+    architectures: [amd64]
 
 flatpak_packages:  # Flathub, verified publishers only
   - com.play0ad.zeroad

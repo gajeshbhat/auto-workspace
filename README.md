@@ -15,6 +15,7 @@ Run one part: `cd ~/auto-workspace && uv run ansible-playbook ansible/site.yml -
 
 - **Dev:** git, gh, vim, tmux, screen, build tools, Rust (rustup), Go + gopls/staticcheck/golangci-lint, uv + pyright/spec-kit/gauntlet, Node.js 24, Flutter (fvm), dotrun, Claude Code, Ollama
 - **Containers & VMs:** Docker, KVM/libvirt, LXD, VirtualBox 7.2, Multipass, Vagrant
+- **Canonical tooling:** snapcraft, charmcraft, Juju, MicroK8s, MAAS, MicroCloud/MicroCeph/MicroOVN, Workshop, LXDMosaic, Data Science Stack, Livepatch
 - **Apps:** Chrome, Chromium, Firefox, Mullvad Browser, VS Code, Calibre, Spotify, VLC, LibreOffice, Proton VPN, Proton Pass, Zoom, LocalSend, Wine, 0 A.D., …
 - **Dotfiles:** [chezmoi](https://chezmoi.io) from `gajeshbhat/dotfiles`, incl. Claude Code settings and plugins. Back up local edits with `dotfiles-backup`.
 
