@@ -14,7 +14,7 @@ Never run `ansible/site.yml` or `install.sh` for real on your own machine while 
 
 - `ansible/site.yml` – checks the platform, then runs the Ubuntu play
 - `ansible/group_vars/` – all app lists and versions (data)
-- `ansible/roles/` – base, vendor_repos, packages, docker, virtualization, languages, claude_code, dotfiles
+- `ansible/roles/` – base, vendor_repos, packages, docker, virtualization, languages, claude_code, ollama, dotfiles
 
 ## Add an app
 

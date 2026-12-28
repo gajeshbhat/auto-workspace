@@ -2,7 +2,7 @@
 - name: Install apt packages
   become: true
   ansible.builtin.apt:
-    name: "{{ apt_packages }}"
+    name: "{{ packages_apt }}"
     state: present
 
 - name: Install snaps

@@ -1,4 +1,5 @@
 ---
+packages_apt: "{{ apt_packages + (apt_packages_amd64 if dpkg_arch == 'amd64' else []) }}"
 packages_debs: "{{ deb_packages | default([]) | selectattr('architectures', 'contains', dpkg_arch) | list }}"
 # Snaps without `architectures` are published for every arch we support.
 packages_snaps: >-

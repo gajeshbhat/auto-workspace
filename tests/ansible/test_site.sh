@@ -60,7 +60,7 @@ expect_task "Stop VS Code from adding its own apt source"
 expect_task "Add vendor apt repositories"
 expect_task "Install vendor packages"
 repos="$(cat ansible/group_vars/ubuntu.yml)"
-for r in docker virtualbox winehq vscode google-chrome protonvpn github-cli; do
+for r in docker virtualbox winehq vscode google-chrome protonvpn github-cli mullvad hashicorp nodesource; do
   assert_contains "$repos" "- name: $r" "vendor repo defined: $r"
 done
 amd64_only="$(.venv/bin/python - <<'EOF'
@@ -69,7 +69,7 @@ d = yaml.safe_load(open("ansible/group_vars/ubuntu.yml"))
 print(",".join(sorted(r["name"] for r in d["vendor_repos"] if r["architectures"] == ["amd64"])))
 EOF
 )"
-assert_eq "google-chrome,virtualbox,winehq" "$amd64_only" "amd64-only vendor repos"
+assert_eq "google-chrome,hashicorp,virtualbox,winehq" "$amd64_only" "amd64-only vendor repos"
 
 # Structural fixes found by the first VM smoke (Task 4 step 5):
 # google-chrome-stable's postinst unconditionally rewrites its own .sources file if one already
@@ -89,13 +89,12 @@ expect_task "Install .deb packages from vendor URLs"
 data="$(cat ansible/group_vars/ubuntu.yml)"
 for p in brasero deluge libreoffice simple-scan vlc lxd multipass powershell proton-pass spotify \
   com.play0ad.zeroad org.gnome.Snapshot org.localsend.localsend_app zoom \
-  google-chrome localsend protonvpn gh; do
+  google-chrome localsend protonvpn gh chromium firefox mullvad-browser vagrant nodejs \
+  bat calibre ocrmypdf qemu-user-binfmt smlnj tightvncserver pipx adb; do
   assert_contains "$data" "$p" "package data lists $p"
 done
-for gone in postman steam telegram mullvad tightvnc microk8s juju maas charmcraft snapcraft transmission pipx astral-uv; do
-  # vendor_repos' legacy-source cleanup list names old apt source files (e.g. mullvad.list) it
-  # removes; that's not installing the app, so it's excluded from this "no longer installed" check.
-  assert_eq "" "$(grep -rn "$gone" ansible/ | grep -v 'mullvad\.list' || true)" "dropped: $gone"
+for gone in postman steam telegram microk8s juju maas charmcraft snapcraft transmission astral-uv yq balena; do
+  assert_eq "" "$(grep -rn "$gone" ansible/ || true)" "dropped: $gone"
 done
 
 # docker + virtualization
@@ -123,7 +122,17 @@ expect_task "Install Rust (stable) with rustup"
 expect_task "Install fvm"
 expect_task "Install Flutter with fvm"
 expect_task "Set global Flutter version"
-expect_task "Install dotrun"
+expect_task "Install uv tools"
+expect_task "Install Go tools"
+tools="$(cat ansible/group_vars/ubuntu.yml)"
+for t in dotrun pyright specify gauntlet gopls goimports staticcheck golangci-lint; do
+  assert_contains "$tools" "bin: $t" "user tool listed: $t"
+done
+
+# ollama
+expect_task "Read installed Ollama version"
+expect_task "Download Ollama installer"
+expect_task "Install Ollama"
 
 # claude_code + dotfiles
 expect_task "Install Claude Code"
@@ -157,9 +166,9 @@ import fnmatch, yaml
 pats = yaml.safe_load(open("ansible/roles/vendor_repos/vars/main.yml"))["vendor_repos_legacy_sources"]
 old = ["winehq-noble.list", "winehq-noble.sources", "ppa_wfg_0ad_noble.list", "wfg-ubuntu-0ad-noble.sources",
        "docker.list", "virtualbox.list", "protonvpn-stable.list", "mullvad.list", "google-chrome.list",
-       "vscode.list", "github-cli.list"]
+       "vscode.list", "github-cli.list", "hashicorp.list", "nodesource.list"]
 ours = ["docker.sources", "virtualbox.sources", "winehq.sources", "vscode.sources", "google-chrome.sources",
-        "protonvpn.sources", "github-cli.sources"]
+        "protonvpn.sources", "github-cli.sources", "mullvad.sources", "hashicorp.sources", "nodesource.sources"]
 miss = [f for f in old if not any(fnmatch.fnmatch(f, p) for p in pats)]
 hit = [f for f in ours if any(fnmatch.fnmatch(f, p) for p in pats)]
 print("missed=%s removed_ours=%s" % (",".join(miss), ",".join(hit)))
@@ -176,10 +185,14 @@ assert_eq "7.2.4" "$(ev virtualization_vbox_version "${vbox_vars[@]}" -e '{"virt
 
 # Snaps: spotify and proton-pass are published for amd64 only (snap store channel-map, 2026-09-28).
 snap_args=(-e @ansible/group_vars/ubuntu.yml -e @ansible/roles/packages/vars/main.yml)
-assert_eq '["lxd","multipass","powershell"]' \
+assert_eq '["chromium","firefox","lxd","multipass","powershell"]' \
   "$(ev "packages_snaps | map(attribute='name') | list" "${snap_args[@]}" -e '{"dpkg_arch": "arm64"}')" "arm64 skips amd64-only snaps"
-assert_eq '["lxd","multipass","powershell","proton-pass","spotify"]' \
+assert_eq '["chromium","firefox","lxd","multipass","powershell","proton-pass","spotify"]' \
   "$(ev "packages_snaps | map(attribute='name') | list" "${snap_args[@]}" -e '{"dpkg_arch": "amd64"}')" "amd64 installs every snap"
+# smlnj has no arm64 build on 24.04 or 26.04.
+apt_args=(-e @ansible/group_vars/ubuntu.yml -e @ansible/roles/packages/vars/main.yml)
+assert_eq "false" "$(ev "'smlnj' in packages_apt" "${apt_args[@]}" -e '{"dpkg_arch": "arm64"}')" "arm64 skips amd64-only apt packages"
+assert_eq "true" "$(ev "'smlnj' in packages_apt and 'vlc' in packages_apt" "${apt_args[@]}" -e '{"dpkg_arch": "amd64"}')" "amd64 installs every apt package"
 assert_contains "$(cat ansible/roles/packages/tasks/main.yml)" 'loop: "{{ packages_snaps }}"' "snap install loops over the arch-filtered list"
 
 # Dotfiles: never clobber an existing machine's files or git identity.

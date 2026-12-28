@@ -13,5 +13,7 @@ vendor_repos_legacy_sources:
   - google-chrome.list
   - vscode.list
   - github-cli.list
+  - hashicorp.list
+  - nodesource.list
   - wfg-ubuntu-0ad-*
   - ppa_wfg_0ad_*.list  # old apt_repository ppa:wfg/0ad

@@ -1,0 +1,31 @@
+---
+- name: Read installed Ollama version
+  ansible.builtin.command: /usr/local/bin/ollama --version
+  register: ollama_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install Ollama {{ ollama_version }}
+  # stdout is "ollama version is X.Y.Z" (plus a warning when the service is down).
+  when: ('ollama version is ' ~ ollama_version) not in ollama_installed.stdout
+  block:
+    - name: Create installer cache directory
+      ansible.builtin.file:
+        path: "{{ installer_cache }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download Ollama installer
+      ansible.builtin.get_url:
+        url: https://ollama.com/install.sh
+        dest: "{{ installer_cache }}/ollama-install.sh"
+        mode: "0755"
+
+    # The official installer puts ollama in /usr/local/bin and adds the systemd service and user.
+    - name: Install Ollama
+      become: true
+      ansible.builtin.command: sh {{ installer_cache }}/ollama-install.sh
+      environment:
+        OLLAMA_VERSION: "{{ ollama_version }}"
+      changed_when: true

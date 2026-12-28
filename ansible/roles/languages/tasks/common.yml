@@ -20,7 +20,20 @@
   args:
     creates: "{{ workstation_home }}/fvm/default"
 
-- name: Install dotrun
-  ansible.builtin.command: uv tool install dotrun
+- name: Install uv tools
+  ansible.builtin.command: uv tool install {{ item.spec }}
   args:
-    creates: "{{ local_bin }}/dotrun"
+    creates: "{{ local_bin }}/{{ item.bin }}"
+  loop: "{{ uv_tools }}"
+  loop_control:
+    label: "{{ item.bin }}"
+
+- name: Install Go tools
+  ansible.builtin.command: go install {{ item.pkg }}
+  environment:
+    GOBIN: "{{ local_bin }}"
+  args:
+    creates: "{{ local_bin }}/{{ item.bin }}"
+  loop: "{{ go_tools }}"
+  loop_control:
+    label: "{{ item.bin }}"
