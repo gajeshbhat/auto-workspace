@@ -10,22 +10,32 @@
   # stdout is "ollama version is X.Y.Z" (plus a warning when the service is down).
   when: ('ollama version is ' ~ ollama_version) not in ollama_installed.stdout
   block:
-    - name: Create installer cache directory
+    # Root runs this script: keep it in a root-only directory, not the user-writable installer_cache,
+    # and give it a system PATH so nothing in ~/.local/bin can stand in for curl or tar.
+    - name: Create root-only Ollama installer directory
+      become: true
       ansible.builtin.file:
-        path: "{{ installer_cache }}"
+        path: /var/cache/auto-workspace
         state: directory
-        mode: "0755"
+        owner: root
+        group: root
+        mode: "0700"
 
     - name: Download Ollama installer
+      become: true
       ansible.builtin.get_url:
         url: https://ollama.com/install.sh
-        dest: "{{ installer_cache }}/ollama-install.sh"
-        mode: "0755"
+        dest: /var/cache/auto-workspace/ollama-install.sh
+        owner: root
+        group: root
+        mode: "0700"
+        force: true
 
     # The official installer puts ollama in /usr/local/bin and adds the systemd service and user.
     - name: Install Ollama
       become: true
-      ansible.builtin.command: sh {{ installer_cache }}/ollama-install.sh
+      ansible.builtin.command: /bin/sh /var/cache/auto-workspace/ollama-install.sh
       environment:
         OLLAMA_VERSION: "{{ ollama_version }}"
+        PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       changed_when: true
