@@ -5,8 +5,8 @@
 # Installs git + uv, clones/updates the repo, syncs the pinned toolchain and
 # runs the playbook. Everything runs from main() on the last line, so a
 # partially downloaded script never executes.
-# Supports Ubuntu 24.04/26.04. The script never reads or stores your password:
-# sudo and ansible-playbook -K prompt for it themselves.
+# The script never reads or stores your password: sudo and ansible-playbook -K
+# prompt for it themselves.
 set -euo pipefail
 
 REPO_URL="${AW_REPO_URL:-https://github.com/gajeshbhat/auto-workspace.git}"
@@ -14,6 +14,8 @@ OS_RELEASE_FILE="${AW_OS_RELEASE:-/etc/os-release}"
 DIR="$HOME/auto-workspace"
 BRANCH="master"
 CHECK="false"
+# Mirrors supported_ubuntu_versions in ansible/group_vars/all.yml (enforced by tests).
+SUPPORTED_UBUNTU="24.04 26.04"
 
 log() { echo "[+] $*"; }
 err() { echo "[!] $*" >&2; }
@@ -43,27 +45,24 @@ parse_args() {
   done
 }
 
-# Succeeds on Ubuntu 24.04/26.04; otherwise explains and fails.
+# Fails with a message unless this is a supported Ubuntu release.
 detect_platform() {
   local kernel="${AW_UNAME:-$(uname -s)}" id="" version=""
   if [[ "$kernel" == "Linux" && -r "$OS_RELEASE_FILE" ]]; then
     # shellcheck source=/dev/null
-    id="$(. "$OS_RELEASE_FILE" && echo "${ID:-}")"
-    # shellcheck source=/dev/null
-    version="$(. "$OS_RELEASE_FILE" && echo "${VERSION_ID:-}")"
-    if [[ "$id" == "ubuntu" && ("$version" == "24.04" || "$version" == "26.04") ]]; then
-      echo "ubuntu"
+    read -r id version < <(. "$OS_RELEASE_FILE" && echo "${ID:-} ${VERSION_ID:-}")
+    if [[ "$id" == "ubuntu" && " $SUPPORTED_UBUNTU " == *" $version "* ]]; then
       return 0
     fi
   fi
-  err "Unsupported OS ($kernel ${id:-} ${version:-}). auto-workspace supports Ubuntu 24.04/26.04."
+  err "Unsupported OS ($kernel ${id:-} ${version:-}). auto-workspace supports Ubuntu ${SUPPORTED_UBUNTU// //}."
   return 1
 }
 
 ensure_prereqs() {
   if ! command -v git >/dev/null 2>&1 || ! command -v curl >/dev/null 2>&1; then
     log "Installing git and curl (sudo)..."
-    sudo apt-get update -y
+    sudo apt-get update
     sudo apt-get install -y git curl
   fi
 }
@@ -131,7 +130,7 @@ run_playbook() {
 
 main() {
   parse_args "$@"
-  detect_platform >/dev/null
+  detect_platform
   log "Target: Ubuntu (branch $BRANCH, dir $DIR, check=$CHECK)"
   ensure_prereqs
   ensure_uv
