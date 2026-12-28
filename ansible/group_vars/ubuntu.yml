@@ -75,12 +75,76 @@ vendor_repos:
     key: https://cli.github.com/packages/githubcli-archive-keyring.gpg
     architectures: [amd64, arm64]
     packages: [gh]
+  - name: mullvad
+    uri: https://repository.mullvad.net/deb/stable
+    suite: stable
+    component: main
+    key: https://repository.mullvad.net/deb/mullvad-keyring.asc
+    architectures: [amd64, arm64]
+    packages: [mullvad-browser]
+  - name: hashicorp
+    uri: https://apt.releases.hashicorp.com
+    suite: "{{ ubuntu_release }}"
+    component: main
+    key: https://apt.releases.hashicorp.com/gpg
+    architectures: [amd64]  # no arm64 vagrant build
+    packages: [vagrant]
+  - name: nodesource
+    uri: https://deb.nodesource.com/node_24.x  # Node.js 24 LTS; newer than Ubuntu's nodejs (18 on 24.04, 22 on 26.04)
+    suite: nodistro
+    component: main
+    key: https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
+    architectures: [amd64, arm64]
+    packages: [nodejs]
 
-apt_packages: [brasero, deluge, libreoffice, simple-scan, vlc]
+apt_packages:
+  # desktop
+  - brasero
+  - calibre
+  - deluge
+  - gnome-screenshot
+  - libreoffice
+  - ocrmypdf
+  - rpi-imager
+  - simple-scan
+  - tesseract-ocr-eng
+  - tightvncserver
+  - vlc
+  - winetricks
+  # command line
+  - bat
+  - expect
+  - gdisk
+  - moreutils
+  - pipenv
+  - pipx
+  - s3cmd
+  - shellcheck
+  - socat
+  - sqlite3
+  - strace
+  - tree
+  # build and dev
+  - adb
+  - autoconf
+  - automake
+  - gcc-aarch64-linux-gnu
+  - lcov
+  - maven
+  - meson
+  - php-cli
+  - qemu-user-binfmt
+  - qtbase5-dev
+  - ruby-bundler
+  - ruby-dev
+
+apt_packages_amd64: [smlnj]  # no arm64 build
 
 # Optional `architectures`: only for snaps the store does not publish for every arch
 # (per the Snap Store API channel-map, v2/snaps/info/<name>).
 snap_packages:
+  - name: chromium
+  - name: firefox
   - name: lxd
   - name: multipass
   - name: powershell
@@ -89,11 +153,52 @@ snap_packages:
     architectures: [amd64]
   - name: spotify
     architectures: [amd64]
+  # Canonical tooling. `channel` pins the track this workstation runs; microk8s
+  # upgrades one minor at a time, so bump it a step at a time.
+  - name: charmcraft
+    classic: true
+  - name: snapcraft
+    classic: true
+  - name: juju
+    channel: 3/stable
+  - name: microk8s
+    classic: true
+    channel: 1.31/stable
+  - name: maas
+    channel: 3.5/stable
+  - name: microceph
+    channel: squid/stable
+  - name: microcloud
+    channel: 2/stable
+  - name: microovn
+    channel: 24.03/stable
+  - name: workshop
+    classic: true
+  - name: canonical-livepatch  # enabling it needs a Pro token: canonical-livepatch enable <token>
+  - name: data-science-stack
+    channel: 1/stable
+    architectures: [amd64]
+  - name: lxdmosaic
+    architectures: [amd64]
 
 flatpak_packages:  # Flathub, verified publishers only
   - com.play0ad.zeroad
   - org.gnome.Snapshot
   - org.localsend.localsend_app
+
+# `uv tool install <spec>` / `go install <pkg>` into ~/.local/bin; `bin` is the executable created.
+# ponytail: installed once (creates: bin); bumping a pin needs `uv tool upgrade` / `go install` by hand.
+uv_tools:
+  - {bin: dotrun, spec: dotrun==2.6.1}
+  - {bin: pyright, spec: pyright==1.1.414}
+  - {bin: specify, spec: "git+https://github.com/github/spec-kit.git@v1.5.1"}
+  - {bin: gauntlet, spec: "git+https://github.com/gajeshbhat/gauntlet.git@v0.3.0"}
+
+go_tools:
+  - {bin: gopls, pkg: golang.org/x/tools/gopls@v0.25.0}
+  - {bin: goimports, pkg: golang.org/x/tools/cmd/goimports@v0.54.0}
+  - {bin: staticcheck, pkg: honnef.co/go/tools/cmd/staticcheck@v0.8.2}
+  - {bin: golangci-lint, pkg: github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0}
 
 deb_packages:  # vendor .deb downloads without an apt repo
   - name: zoom

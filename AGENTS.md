@@ -23,6 +23,7 @@ ansible/roles/
   virtualization/             # KVM/libvirt, LXD, VirtualBox extension pack
   languages/                  # rustup, Go, uv, fvm/Flutter, dotrun
   claude_code/                # Claude Code CLI
+  ollama/                     # Ollama (official installer)
   dotfiles/                   # chezmoi from gajeshbhat/dotfiles
 install.sh                    # one-line machine bootstrap (curl | bash)
 scripts/setup-dev.sh          # one-line dev environment setup

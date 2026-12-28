@@ -2,7 +2,7 @@
 - name: Install apt packages
   become: true
   ansible.builtin.apt:
-    name: "{{ apt_packages }}"
+    name: "{{ packages_apt }}"
     state: present
 
 - name: Install snaps
@@ -10,6 +10,7 @@
   community.general.snap:
     name: "{{ item.name }}"
     classic: "{{ item.classic | default(false) }}"
+    channel: "{{ item.channel | default(omit) }}"
     state: present
   loop: "{{ packages_snaps }}"
   loop_control:

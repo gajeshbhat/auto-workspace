@@ -17,4 +17,5 @@ dotfiles_branch: "master"
 
 go_version: "1.27.1"
 fvm_version: "4.3.1"
+ollama_version: "0.40.26"
 flutter_channel: "stable"

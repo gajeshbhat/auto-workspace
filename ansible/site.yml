@@ -40,5 +40,7 @@
       tags: [languages]
     - role: claude_code
       tags: [claude]
+    - role: ollama
+      tags: [ollama]
     - role: dotfiles
       tags: [dotfiles]
